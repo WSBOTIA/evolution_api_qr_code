@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import React from 'react';
+import CONFIG from './config';
 import {
   CToast, CToastBody, CToastClose, CToaster, CContainer, CRow, CCol,
   CForm, CFormLabel, CFormSelect, CFormInput, CButton, CImage,
@@ -23,30 +24,35 @@ export default function Home() {
   const [countdown, setCountdown] = useState(45);
   const [qrAttempts, setQrAttempts] = useState(0);
   const [qrRefresh, setQrRefresh] = useState(false);
+  const [servers, setServers] = useState(CONFIG.servers);
+  const [selectedServer, setSelectedServer] = useState(CONFIG.servers[0]);
 
   useEffect(() => {
     const loadInstances = async () => {
+      if (!selectedServer) return; // Don't load if no server is selected
       try {
-        const { success, response } = await fetchInstances();
+        const { success, response } = await fetchInstances(selectedServer); // Pass selectedServer
         if (success) {
           setInstances(response.data);
           showToast(response.msg, 'success');
         } else {
-          showToast("Error al obtener las instancias", 'danger');
+          setInstances([]); // Clear instances if loading fails for the selected server
+          showToast("Error al obtener las instancias para el servidor seleccionado", 'danger');
         }
       } catch (error) {
         console.error(error);
-        showToast("Error de conexión", 'danger');
+        setInstances([]); // Clear instances on error
+        showToast("Error de conexión al cargar instancias", 'danger');
       }
     };
     loadInstances();
-  }, []);
+  }, [selectedServer]); // Add selectedServer to dependencies
 
   useEffect(() => {
     if (selectedInstance && (selectedInstance.state === 'close' || selectedInstance.state === 'connecting') && qrAttempts < 3) {
       const interval = setInterval(async () => {
         if (qrAttempts < 3) {
-          const { success, response } = await getQr(selectedInstance.name);
+          const { success, response } = await getQr(selectedServer, selectedInstance.name);
           if (success) {
             setQR(response.data.base64);
             setCountdown(45); // Reinicia el contador
@@ -62,7 +68,7 @@ export default function Home() {
 
       return () => clearInterval(interval);
     }
-  }, [selectedInstance, qrAttempts]);
+  }, [selectedInstance, qrAttempts, selectedServer]); // Add selectedServer to dependencies
 
   useEffect(() => {
     if (selectedInstance && (selectedInstance.state === 'close' || selectedInstance.state === 'connecting')) {
@@ -104,13 +110,13 @@ export default function Home() {
       showToast(`Número ${finalNumber} encontrado ✅`, 'success');
 
       try {
-        const { success, response } = await connectionState(foundInstance.name);
+        const { success, response } = await connectionState(selectedServer, foundInstance.name);
         if (success) {
           const instanceState = response.data.instance.state;
           setSelectedInstance(prev => ({ ...prev, state: instanceState }));
 
           if (instanceState === 'close' || instanceState === 'connecting') {
-            const { success: qrSuccess, response: qrResponse } = await getQr(foundInstance.name);
+            const { success: qrSuccess, response: qrResponse } = await getQr(selectedServer, foundInstance.name);
             if (qrSuccess) {
               setQR(qrResponse.data.base64);
               setCountdown(45);
@@ -135,7 +141,7 @@ export default function Home() {
     setQrAttempts(0);
     setQrRefresh(false);
     if (selectedInstance) {
-      const { success, response } = await getQr(selectedInstance.name);
+      const { success, response } = await getQr(selectedServer, selectedInstance.name);
       if (success) {
         setQR(response.data.base64);
         setCountdown(45);
@@ -151,6 +157,25 @@ export default function Home() {
         <CRow className="w-100 d-flex align-items-center justify-content-center">
           <CCol md={5} className="p-4 border-end">
             <CCard id="form-container" style={{ width: '70%' }}>
+              <CFormLabel htmlFor="serverSelect" className="mt-3">Seleccionar Servidor:</CFormLabel>
+              <CFormSelect
+                id="serverSelect"
+                value={selectedServer ? selectedServer.id : ''}
+                onChange={(e) => {
+                  const serverId = e.target.value;
+                  const server = servers.find(s => s.id === serverId);
+                  setSelectedServer(server);
+                  setInstances([]); // Clear instances when server changes
+                  setSelectedInstance(null); // Clear selected instance
+                  setQR('/qr_code.jpg'); // Reset QR code
+                  setPhoneNumber(''); // Optionally reset phone number
+                }}
+                className="mb-3"
+              >
+                {servers.map((server) => (
+                  <option key={server.id} value={server.id}>{server.name}</option>
+                ))}
+              </CFormSelect>
               <h4 className="text-center">INGRESE SU NUMERO</h4>
               <CForm onSubmit={handleSubmit}>
                 <CFormLabel htmlFor="countrySelect"></CFormLabel>

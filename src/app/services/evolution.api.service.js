@@ -1,12 +1,12 @@
 import axios from 'axios';
 import CONFIG from '../config'
-const fetchInstances = async () => {
+const fetchInstances = async (serverConfig) => {
     return new Promise(async (resolve, reject) => {
         try{
-            const server = `${CONFIG.EVOLUTION_API_URL}:${CONFIG.EVOLUTION_API_PORT}`
+            const server = `${serverConfig.EVOLUTION_API_URL}:${serverConfig.EVOLUTION_API_PORT}`
             const uri = `${server}/instance/fetchInstances`
             axios.get(uri, {
-                headers : {Apikey : CONFIG.EVOLUTION_API_KEY}
+                headers : {Apikey : serverConfig.EVOLUTION_API_KEY}
             }).then(response => {
                 resolve({success : true, response : {msg : "Instancias obtenidas satisfactoriamente", data : response.data}})
             }).catch(err => {
@@ -22,13 +22,13 @@ const fetchInstances = async () => {
 
 
 
-const connectionState = async (instance) => {
+const connectionState = async (serverConfig, instance) => {
     return new Promise(async (resolve, reject) => {
         try{
-            const server = `${CONFIG.EVOLUTION_API_URL}:${CONFIG.EVOLUTION_API_PORT}`
+            const server = `${serverConfig.EVOLUTION_API_URL}:${serverConfig.EVOLUTION_API_PORT}`
             const uri = `${server}/instance/connectionState/${instance}`
             axios.get(uri, {
-                headers : {Apikey : CONFIG.EVOLUTION_API_KEY}
+                headers : {Apikey : serverConfig.EVOLUTION_API_KEY}
             }).then(response => {
                 resolve({success : true, response : {msg : "Estado de conexion obtenido", data : response.data}})
             }).catch(err => {
@@ -43,13 +43,13 @@ const connectionState = async (instance) => {
 }
 
 
-const getQr = async (name) => {
+const getQr = async (serverConfig, name) => {
     return new Promise(async (resolve, reject) => {
         try{
-            const server = `${CONFIG.EVOLUTION_API_URL}:${CONFIG.EVOLUTION_API_PORT}`
+            const server = `${serverConfig.EVOLUTION_API_URL}:${serverConfig.EVOLUTION_API_PORT}`
             const uri = `${server}/instance/connect/${name}`
             axios.get(uri, {
-                headers : {Apikey : CONFIG.EVOLUTION_API_KEY}
+                headers : {Apikey : serverConfig.EVOLUTION_API_KEY}
             }).then(response => {
                 resolve({success : true, response : {msg : "Codigo QR obtenido satisfactoriamente", data : response.data}})
             }).catch(err => {
