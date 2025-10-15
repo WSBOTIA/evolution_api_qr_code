@@ -1,73 +1,61 @@
 import axios from 'axios';
-import CONFIG from '../config'
-const fetchInstances = async () => {
+
+const fetchInstances = async (server) => {
     return new Promise(async (resolve, reject) => {
-        try{
-            const server = `${CONFIG.EVOLUTION_API_URL}:${CONFIG.EVOLUTION_API_PORT}`
-            const uri = `${server}/instance/fetchInstances`
+        try {
+            const { url, port, apikey } = server;
+            const uri = `${url}:${port}/instance/fetchInstances`;
             axios.get(uri, {
-                headers : {Apikey : CONFIG.EVOLUTION_API_KEY}
+                headers: { 'apikey': apikey }
             }).then(response => {
-                resolve({success : true, response : {msg : "Instancias obtenidas satisfactoriamente", data : response.data}})
+                resolve({ success: true, response: { msg: "Instancias obtenidas satisfactoriamente", data: response.data } });
             }).catch(err => {
-                reject({success : false, response : {msg : "Ocurrio un error al consultar el estado de conexion", error : JSON.stringify(err)}})
-            })
-
-
-        }catch(err){
-            reject({success:false, response : {msg : "Ocurrion un error inesperado al obtener el estado de conexion", error : JSON.stringify(err)}})
+                reject({ success: false, response: { msg: "Ocurrió un error al consultar las instancias", error: err.message } });
+            });
+        } catch (err) {
+            reject({ success: false, response: { msg: "Ocurrió un error inesperado al obtener las instancias", error: err.message } });
         }
-    })
-}
+    });
+};
 
-
-
-const connectionState = async (instance) => {
+const connectionState = async (instance, server) => {
     return new Promise(async (resolve, reject) => {
-        try{
-            const server = `${CONFIG.EVOLUTION_API_URL}:${CONFIG.EVOLUTION_API_PORT}`
-            const uri = `${server}/instance/connectionState/${instance}`
+        try {
+            const { url, port, apikey } = server;
+            const uri = `${url}:${port}/instance/connectionState/${instance}`;
             axios.get(uri, {
-                headers : {Apikey : CONFIG.EVOLUTION_API_KEY}
+                headers: { 'apikey': apikey }
             }).then(response => {
-                resolve({success : true, response : {msg : "Estado de conexion obtenido", data : response.data}})
+                resolve({ success: true, response: { msg: "Estado de conexión obtenido", data: response.data } });
             }).catch(err => {
-                reject({success : false, response : {msg : "Ocurrio un error al consultar el estado de conexion", error : JSON.stringify(err)}})
-            })
-
-
-        }catch(err){
-            reject({success:false, response : {msg : "Ocurrion un error inesperado al obtener el estado de conexion", error : JSON.stringify(err)}})
+                reject({ success: false, response: { msg: "Ocurrió un error al consultar el estado de conexión", error: err.message } });
+            });
+        } catch (err) {
+            reject({ success: false, response: { msg: "Ocurrió un error inesperado al obtener el estado de conexión", error: err.message } });
         }
-    })
-}
+    });
+};
 
-
-const getQr = async (name) => {
+const getQr = async (name, server) => {
     return new Promise(async (resolve, reject) => {
-        try{
-            const server = `${CONFIG.EVOLUTION_API_URL}:${CONFIG.EVOLUTION_API_PORT}`
-            const uri = `${server}/instance/connect/${name}`
+        try {
+            const { url, port, apikey } = server;
+            const uri = `${url}:${port}/instance/connect/${name}`;
             axios.get(uri, {
-                headers : {Apikey : CONFIG.EVOLUTION_API_KEY}
+                headers: { 'apikey': apikey }
             }).then(response => {
-                resolve({success : true, response : {msg : "Codigo QR obtenido satisfactoriamente", data : response.data}})
+                resolve({ success: true, response: { msg: "Código QR obtenido satisfactoriamente", data: response.data } });
             }).catch(err => {
-                reject({success : false, response : {msg : "Ocurrio un error al obtener el codigo QR", error : JSON.stringify(err)}})
-            })
-
-
-        }catch(err){
-            reject({success:false, response : {msg : "Ocurrion un error inesperado al obtener el codigo QR", error : JSON.stringify(err)}})
+                reject({ success: false, response: { msg: "Ocurrió un error al obtener el código QR", error: err.message } });
+            });
+        } catch (err) {
+            reject({ success: false, response: { msg: "Ocurrió un error inesperado al obtener el código QR", error: err.message } });
         }
-    })
-}
-
-
-
+    });
+};
 
 export {
     fetchInstances,
     getQr,
     connectionState
-}
+};
