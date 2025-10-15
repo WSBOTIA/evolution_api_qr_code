@@ -11,9 +11,12 @@ import { connectionState, fetchInstances, getQr } from "./services/evolution.api
 import { getCountryCodes } from "./services/country.codes";
 import { CIcon } from '@coreui/icons-react';
 import { cilReload } from '@coreui/icons';
+import ServerSelector from './components/ServerSelector';
+import { useServer } from './context/ServerContext';
 
 export default function Home() {
   const countryList = getCountryCodes();
+  const { selectedServer } = useServer();
   const [countryCode, setCountryCode] = useState(countryList[0].code);
   const [phoneNumber, setPhoneNumber] = useState("");
   const [toasts, setToasts] = useState([]);
@@ -26,27 +29,29 @@ export default function Home() {
 
   useEffect(() => {
     const loadInstances = async () => {
-      try {
-        const { success, response } = await fetchInstances();
-        if (success) {
-          setInstances(response.data);
-          showToast(response.msg, 'success');
-        } else {
-          showToast("Error al obtener las instancias", 'danger');
+      if (selectedServer) {
+        try {
+          const { success, response } = await fetchInstances(selectedServer);
+          if (success) {
+            setInstances(response.data);
+            showToast(response.msg, 'success');
+          } else {
+            showToast("Error al obtener las instancias", 'danger');
+          }
+        } catch (error) {
+          console.error(error);
+          showToast("Error de conexión", 'danger');
         }
-      } catch (error) {
-        console.error(error);
-        showToast("Error de conexión", 'danger');
       }
     };
     loadInstances();
-  }, []);
+  }, [selectedServer]);
 
   useEffect(() => {
     if (selectedInstance && (selectedInstance.state === 'close' || selectedInstance.state === 'connecting') && qrAttempts < 3) {
       const interval = setInterval(async () => {
         if (qrAttempts < 3) {
-          const { success, response } = await getQr(selectedInstance.name);
+          const { success, response } = await getQr(selectedInstance.name, selectedServer);
           if (success) {
             setQR(response.data.base64);
             setCountdown(45); // Reinicia el contador
@@ -62,7 +67,7 @@ export default function Home() {
 
       return () => clearInterval(interval);
     }
-  }, [selectedInstance, qrAttempts]);
+  }, [selectedInstance, qrAttempts, selectedServer]);
 
   useEffect(() => {
     if (selectedInstance && (selectedInstance.state === 'close' || selectedInstance.state === 'connecting')) {
@@ -70,11 +75,9 @@ export default function Home() {
       setQrRefresh(false); // Asegura que el icono esté oculto al inicio
   
       const countdownInterval = setInterval(() => {
-        console.log(qrAttempts)
         setCountdown(prev => {
-          // Muestra el icono solo cuando faltan 3 segundos
           if (prev === 1 && qrAttempts === 3) {
-            setQrRefresh(true);  // Activa el icono cuando faltan 3 segundos
+            setQrRefresh(true);
           }
           return prev > 0 ? prev - 1 : 0;
         });
@@ -84,7 +87,6 @@ export default function Home() {
     }
   }, [selectedInstance, qrAttempts]);
   
-
   const showToast = (message, color) => {
     const id = Date.now();
     setToasts((prevToasts) => [...prevToasts, { id, message, color, visible: true }]);
@@ -95,7 +97,7 @@ export default function Home() {
     e.preventDefault();
     setQrAttempts(0);
     setQrRefresh(false);
-    setCountdown(45); // Reinicia el contador cuando se envía el formulario
+    setCountdown(45);
     const finalNumber = `${countryCode}${phoneNumber}`;
     const foundInstance = instances.find(instance => instance.number === finalNumber);
 
@@ -104,13 +106,13 @@ export default function Home() {
       showToast(`Número ${finalNumber} encontrado ✅`, 'success');
 
       try {
-        const { success, response } = await connectionState(foundInstance.name);
+        const { success, response } = await connectionState(foundInstance.name, selectedServer);
         if (success) {
           const instanceState = response.data.instance.state;
           setSelectedInstance(prev => ({ ...prev, state: instanceState }));
 
           if (instanceState === 'close' || instanceState === 'connecting') {
-            const { success: qrSuccess, response: qrResponse } = await getQr(foundInstance.name);
+            const { success: qrSuccess, response: qrResponse } = await getQr(foundInstance.name, selectedServer);
             if (qrSuccess) {
               setQR(qrResponse.data.base64);
               setCountdown(45);
@@ -135,7 +137,7 @@ export default function Home() {
     setQrAttempts(0);
     setQrRefresh(false);
     if (selectedInstance) {
-      const { success, response } = await getQr(selectedInstance.name);
+      const { success, response } = await getQr(selectedInstance.name, selectedServer);
       if (success) {
         setQR(response.data.base64);
         setCountdown(45);
@@ -152,6 +154,7 @@ export default function Home() {
           <CCol md={5} className="p-4 border-end">
             <CCard id="form-container" style={{ width: '70%' }}>
               <h4 className="text-center">INGRESE SU NUMERO</h4>
+              <ServerSelector />
               <CForm onSubmit={handleSubmit}>
                 <CFormLabel htmlFor="countrySelect"></CFormLabel>
                 <CFormSelect id="countrySelect" value={countryCode} onChange={(e) => setCountryCode(e.target.value)}>
